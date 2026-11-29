@@ -68,7 +68,7 @@ const goods=[
 {id:15,n:'Самокат',c:'Транспорт',p:1900,emoji:'🛴',desc:'Немного потёртый, едет отлично.',seller:'Миша',loc:'Курск'}
 ];
 let money=50000,owned=[],activeCat='Все',selected=null,nextId=16,refreshCount=0;
-goods.forEach(g=>{g.basePrice=g.p;g.valuePrice=Math.round(g.p*.96/100)*100;g.bargained=false});
+const marketValues={1:20000,2:42000,3:27000,4:10000,5:11000,6:9500,7:5000,8:16000,9:18000,10:25000,11:3000,12:7000,13:3300,14:10500,15:1500};\ngoods.forEach(g=>{g.basePrice=g.p;g.valuePrice=marketValues[g.id];g.bargained=false});
 const extraGoods=[
 {n:'Samsung Galaxy S22',c:'Телефоны',p:18500,emoji:'📱',desc:'Смартфон в хорошем состоянии, комплект.',seller:'Игорь',loc:'Москва'},
 {n:'Xbox Series S',c:'Игры',p:19500,emoji:'🎮',desc:'Приставка, проверена, работает отлично.',seller:'Никита',loc:'Калуга'},
@@ -88,7 +88,7 @@ function refreshListings(){
  for(let i=0;i<4;i++){
   const extraIndex=(refreshCount*4+i)%extraGoods.length;\n  const t=extraGoods[extraIndex];
   const price=Math.round(t.p*(.88+Math.random()*.24)/100)*100;
-  batch.push({id:nextId++,n:t.n,c:t.c,p:price,basePrice:price,valuePrice:Math.round(price*.96/100)*100,emoji:t.emoji,desc:t.desc,seller:t.seller,loc:t.loc,bargained:false});
+  batch.push({id:nextId++,n:t.n,c:t.c,p:price,basePrice:price,valuePrice:extraMarketValues[extraIndex],emoji:t.emoji,desc:t.desc,seller:t.seller,loc:t.loc,bargained:false});
  }
  goods.push(...batch);refreshCount++;activeCat='Все';document.getElementById('search').value='';renderItems();showNotice('Появилось 4 новых объявления!');
 }
