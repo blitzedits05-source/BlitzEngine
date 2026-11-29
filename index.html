@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Blitz Engine 0.2</title>
+<title>Blitz Engine 0.3</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:#eef3fb;font-family:system-ui,-apple-system,Arial}
 #scene{position:absolute;inset:0;touch-action:none}canvas{display:block;touch-action:none}
@@ -10,9 +10,9 @@
 button{pointer-events:auto;border:1px solid #536173;background:#202b39;color:white;border-radius:12px;padding:12px 14px;font-size:15px;min-height:44px}
 #hint{position:absolute;bottom:12px;left:10px;right:10px;text-align:center;background:#111b26dd;padding:10px;border-radius:12px;color:#c5d3e2;font-size:13px;pointer-events:none}
 </style></head><body>
-<div id="scene"></div><div id="ui"><button id="cube">＋ Куб</button><button id="sphere">＋ Сфера</button><button id="grid">Сетка</button><button id="light">Свет</button><button id="reset">Сброс</button></div>
-<div id="hint">1 палец — вращать · 2 пальца — масштаб и перемещение</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<div id="scene"></div><div id="ui"><button id="cube">＋ Куб</button><button id="sphere">＋ Сфера</button><button id="grid">Сетка</button><button id="light">Свет</button><button id="reset">Сброс</button><button id="load">📂 GLB</button><button id="move">↔ Двигать</button><button id="rotate">⟳ Вращать</button><button id="scale">⤢ Размер</button><button id="save">💾 Сцена</button><input id="file" type="file" accept=".glb,.gltf" hidden></div>
+<div id="hint">Камера: 1 палец · GLB — загрузить модель · выбери объект, затем инструмент</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (()=>{const host=document.getElementById('scene');const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x10151d);host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x10151d);const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);let target=new THREE.Vector3(0,0,0),radius=9,theta=Math.PI/4,phi=1;
@@ -22,7 +22,22 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStanda
 let grid=new THREE.GridHelper(40,40,0x7d99b4,0x405367);scene.add(grid);const objects=[];
 function addObj(type){let mesh;if(type==='cube')mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x38a5ff,roughness:.5}));else mesh=new THREE.Mesh(new THREE.SphereGeometry(.65,32,20),new THREE.MeshStandardMaterial({color:0xffae45,roughness:.5}));mesh.position.set((Math.random()-.5)*3,.5,(Math.random()-.5)*3);scene.add(mesh);objects.push(mesh)}
 document.getElementById('cube').onclick=()=>addObj('cube');document.getElementById('sphere').onclick=()=>addObj('sphere');document.getElementById('grid').onclick=()=>grid.visible=!grid.visible;document.getElementById('light').onclick=()=>sun.intensity=sun.intensity===3?.5:3;
-document.getElementById('reset').onclick=()=>{objects.forEach(o=>scene.remove(o));objects.length=0;target.set(0,0,0);radius=9;theta=Math.PI/4;phi=1;updateCamera()};
+
+let selected=null,mode='move';
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('click',e=>{mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(objects,true);selected=hits.length?hits[0].object:null;});
+document.getElementById('move').onclick=()=>mode='move';
+document.getElementById('rotate').onclick=()=>mode='rotate';
+document.getElementById('scale').onclick=()=>mode='scale';
+document.getElementById('load').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const loader=new THREE.GLTFLoader();loader.load(URL.createObjectURL(f),g=>{const obj=g.scene;obj.position.set(0,0,0);scene.add(obj);objects.push(obj);selected=obj;},undefined,()=>alert('Ошибка загрузки модели'));};
+document.getElementById('save').onclick=()=>{const data={objects:objects.map(o=>({position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray()}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='blitz-scene.json';a.click();};
+let transformDrag=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(selected&&pts.size<=1)transformDrag={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('pointermove',e=>{if(!selected||!transformDrag||pts.size>1)return;const dx=e.clientX-transformDrag.x,dy=e.clientY-transformDrag.y;if(mode==='move'){selected.position.x+=dx*.01;selected.position.z+=dy*.01;}else if(mode==='rotate'){selected.rotation.y+=dx*.01;selected.rotation.x+=dy*.01;}else if(mode==='scale'){const s=Math.max(.1,selected.scale.x+dx*.01);selected.scale.setScalar(s);}transformDrag={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('pointerup',()=>transformDrag=null);
+
+document.getElementById('reset').onclick=()=>{objects.forEach(o=>scene.remove(o));objects.length=0;selected=null;target.set(0,0,0);radius=9;theta=Math.PI/4;phi=1;updateCamera()};
 let pts=new Map(),lastMid=null,lastDist=0,lastSingle=null;
 renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});lastSingle={x:e.clientX,y:e.clientY};lastMid=null;lastDist=0});
 renderer.domElement.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;e.preventDefault();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const arr=[...pts.values()];
