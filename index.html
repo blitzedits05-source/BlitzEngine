@@ -29,7 +29,7 @@ document.getElementById('cube').onclick=()=>addObj('cube');document.getElementBy
 
 let selected=null,mode='move',pts=new Map(),lastMid=null,lastDist=0,lastSingle=null;
 let history=[];
-function remember(){history.push(objects.map(o=>o.clone(true)));if(history.length>25)history.shift();}
+function remember(){history.push(objects.map(o=>{const n=o.clone(true);n.traverse(x=>{if(x.isMesh&&x.material)x.material=Array.isArray(x.material)?x.material.map(m=>m.clone()):x.material.clone()});return n}));if(history.length>25)history.shift();}
 function undo(){if(!history.length)return;objects.forEach(o=>scene.remove(o));objects.length=0;history.pop().forEach(o=>{scene.add(o);objects.push(o)});selected=objects[objects.length-1]||null;refreshList();}
 function refreshList(){const p=document.getElementById('objectPanel');p.innerHTML='<b>Объекты сцены</b><br>';objects.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(o.name||o.type||'Объект')+' '+(i+1);b.style.cssText='width:100%;min-height:34px;margin-top:5px';b.onclick=()=>{selected=o;p.style.display='none'};p.appendChild(b)});}
 let environment=[],animating=false,animRoot=null,animStart=0;
