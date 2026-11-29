@@ -86,7 +86,7 @@ const extraGoods=[
 function refreshListings(){
  const batch=[];
  for(let i=0;i<4;i++){
-  const t=extraGoods[(refreshCount*4+i)%extraGoods.length];
+  const extraIndex=(refreshCount*4+i)%extraGoods.length;\n  const t=extraGoods[extraIndex];
   const price=Math.round(t.p*(.88+Math.random()*.24)/100)*100;
   batch.push({id:nextId++,n:t.n,c:t.c,p:price,basePrice:price,valuePrice:Math.round(price*.96/100)*100,emoji:t.emoji,desc:t.desc,seller:t.seller,loc:t.loc,bargained:false});
  }
