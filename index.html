@@ -26,7 +26,7 @@ document.getElementById('cube').onclick=()=>addObj('cube');document.getElementBy
 
 let selected=null,mode='move',pts=new Map(),lastMid=null,lastDist=0,lastSingle=null;
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
-renderer.domElement.addEventListener('click',e=>{mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(objects,true);selected=hits.length?hits[0].object:null;});
+renderer.domElement.addEventListener('pointerdown',e=>{mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(objects,true);selected=null;if(hits.length){let hit=hits[0].object;while(hit.parent&&!objects.includes(hit))hit=hit.parent;if(objects.includes(hit))selected=hit;}});
 document.getElementById('move').onclick=()=>mode='move';
 document.getElementById('rotate').onclick=()=>mode='rotate';
 document.getElementById('scale').onclick=()=>mode='scale';
@@ -36,13 +36,13 @@ document.getElementById('save').onclick=()=>{const data={objects:objects.map(o=>
 let transformDrag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{if(selected&&pts.size<=1)transformDrag={x:e.clientX,y:e.clientY};});
 renderer.domElement.addEventListener('pointermove',e=>{if(!selected||!transformDrag||pts.size>1)return;const dx=e.clientX-transformDrag.x,dy=e.clientY-transformDrag.y;if(mode==='move'){selected.position.x+=dx*.01;selected.position.z+=dy*.01;}else if(mode==='rotate'){selected.rotation.y+=dx*.01;selected.rotation.x+=dy*.01;}else if(mode==='scale'){const s=Math.max(.1,selected.scale.x+dx*.01);selected.scale.setScalar(s);}transformDrag={x:e.clientX,y:e.clientY};});
-renderer.domElement.addEventListener('pointerup',()=>transformDrag=null);
+renderer.domElement.addEventListener('pointerup',()=>transformDrag=null);renderer.domElement.addEventListener('pointercancel',()=>transformDrag=null);
 
 document.getElementById('reset').onclick=()=>{objects.forEach(o=>scene.remove(o));objects.length=0;selected=null;target.set(0,0,0);radius=9;theta=Math.PI/4;phi=1;updateCamera()};
 
 renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});lastSingle={x:e.clientX,y:e.clientY};lastMid=null;lastDist=0});
 renderer.domElement.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;e.preventDefault();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const arr=[...pts.values()];
-if(arr.length===1){const p=arr[0];if(lastSingle){theta-=(p.x-lastSingle.x)*.016;phi-=(p.y-lastSingle.y)*.016;updateCamera()}lastSingle={x:p.x,y:p.y};}
+if(arr.length===1){const p=arr[0];if(lastSingle&&!transformDrag){theta-=(p.x-lastSingle.x)*.016;phi-=(p.y-lastSingle.y)*.016;updateCamera()}lastSingle={x:p.x,y:p.y};}
 else if(arr.length>=2){let mid={x:(arr[0].x+arr[1].x)/2,y:(arr[0].y+arr[1].y)/2},d=Math.hypot(arr[0].x-arr[1].x,arr[0].y-arr[1].y);if(lastMid){target.x-=(mid.x-lastMid.x)*.006;target.z+=(mid.y-lastMid.y)*.006}if(lastDist>0){radius*=lastDist/d;radius=Math.max(2,Math.min(50,radius))}lastMid=mid;lastDist=d;updateCamera()}});
 function up(e){pts.delete(e.pointerId);lastSingle=null;lastMid=null;lastDist=0}renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',up);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate()})();
