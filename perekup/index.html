@@ -44,7 +44,7 @@ button:active{filter:brightness(1.18);transform:scale(.98)}
 <div class="search"><input id="search" placeholder="Что ищем? Например, телефон..." oninput="renderItems()"><button onclick="renderItems()">Найти</button></div>
 <div class="filters" id="filters"></div><div class="grid" id="items"></div>
 </div>
-<div class="inventory" id="inventory"><h2>📦 Мой склад</h2><p id="inventoryText">Пока ничего нет.</p><div id="ownedItems"></div></div>
+<div class="inventory" id="inventory"><h2>📦 Мой склад</h2><p id="inventoryText">Пока ничего нет.</p><div id="ownedItems"></div><h2 style="margin-top:24px">🛒 Мои объявления</h2><p class="meta">Покупатели просматривают объявления. Цена ниже рынка ускоряет продажу.</p><div id="myListings"></div></div>
 <div class="detail" id="detail"></div>
 </div>
 <div class="taskbar"><span class="start">🪟</span><button class="taskapp" onclick="openMarket()">🟩 Авито</button><button class="taskapp" onclick="openInventory()">📦 Склад</button><span class="clock" id="clock">12:00</span></div><div class="notice" id="notice"></div></div>
@@ -67,7 +67,7 @@ const goods=[
 {id:14,n:'Монитор 27 дюймов',c:'Компьютеры',p:9900,emoji:'🖥️',desc:'Чёткая картинка, без битых пикселей.',seller:'Антон',loc:'Липецк'},
 {id:15,n:'Самокат',c:'Транспорт',p:1900,emoji:'🛴',desc:'Немного потёртый, едет отлично.',seller:'Миша',loc:'Курск'}
 ];
-let money=50000,owned=[],activeCat='Все',selected=null,nextId=16,refreshCount=0;
+let money=50000,owned=[],ownListings=[],activeCat='Все',selected=null,nextId=16,refreshCount=0;
 const marketValues={1:20000,2:42000,3:27000,4:10000,5:11000,6:9500,7:5000,8:16000,9:18000,10:25000,11:3000,12:7000,13:3300,14:10500,15:1500};
 goods.forEach(g=>{g.basePrice=g.p;g.valuePrice=marketValues[g.id];g.bargained=false});
 const extraMarketValues=[20000,18000,16000,10000,23000,7000,14000,4500,16000,25000,3000,4500];
@@ -108,7 +108,45 @@ function showDetail(id){selected=goods.find(g=>g.id===id);const d=document.getEl
 function hideDetail(){document.getElementById('detail').style.display='none'}
 function buyItem(){if(!selected)return;if(money<selected.p){showNotice('Не хватает денег!');return}money-=selected.p;owned.push({...selected,paid:selected.p});goods.splice(goods.findIndex(g=>g.id===selected.id),1);hideDetail();renderItems();showNotice('Покупка успешна! Товар отправлен на склад 📦')}
 function bargain(){if(!selected)return;const item=goods.find(g=>g.id===selected.id);if(!item)return;if(item.bargained){showNotice('Торг по этому объявлению уже использован. Цена больше не снизится.');return}const base=Number(item.basePrice)||Number(item.p);const discount=Math.max(1,Math.round(base*0.05));item.p=Math.max(1,base-discount);item.bargained=true;selected=item;showNotice('Продавец согласился на скидку 5%: −'+moneyFmt(discount)+'. Повторный торг невозможен.');showDetail(item.id);renderItems()}
-function renderInventory(){document.getElementById('inventoryText').textContent='Куплено предметов: '+owned.length+' · Баланс: '+moneyFmt(money);document.getElementById('ownedItems').innerHTML=owned.map((g,i)=>'<div class="owned"><span>'+g.emoji+' '+g.n+'<br><small>Куплено за '+moneyFmt(g.paid)+' · оценка '+moneyFmt(g.valuePrice||g.paid)+'</small></span><button onclick="sellItem('+i+')">Продать</button></div>').join('')||'<div class="empty">Склад пуст. Купи что-нибудь на Авито!</div>'}
-function sellItem(i){const g=owned[i];const answer=prompt('За сколько выставить '+g.n+'?\\nКуплено за '+moneyFmt(g.paid)+'. Введи свою цену в рублях:');if(answer===null)return;const price=Number(String(answer).replace(/\\s/g,'').replace(',','.'));if(!Number.isFinite(price)||price<=0){showNotice('Введи корректную цену больше нуля.');return}money+=Math.round(price);owned.splice(i,1);renderInventory();showNotice('Товар продан за '+moneyFmt(price)+'!')}
+function renderInventory(){
+ document.getElementById('inventoryText').textContent='На складе: '+owned.length+' · На продаже: '+ownListings.length+' · Баланс: '+moneyFmt(money);
+ document.getElementById('ownedItems').innerHTML=owned.map((g,i)=>'<div class="owned"><span>'+g.emoji+' '+g.n+'<br><small>Куплено за '+moneyFmt(g.paid)+' · оценка '+moneyFmt(g.valuePrice||g.paid)+'</small></span><button onclick="sellItem('+i+')">Выставить</button></div>').join('')||'<div class="empty">Склад пуст. Купи товар на Авито, чтобы перепродать.</div>';
+ document.getElementById('myListings').innerHTML=ownListings.map((g,i)=>'<div class="owned"><span>'+g.emoji+' '+g.n+'<br><small>Твоя цена: '+moneyFmt(g.listingPrice)+' · рынок: '+moneyFmt(g.valuePrice||g.paid)+'<br>Покупатель ищет… осталось примерно '+Math.max(0,Math.ceil((g.saleAt-Date.now())/1000))+' сек.</small></span><span style="display:flex;flex-direction:column;gap:6px"><button onclick="changeListingPrice('+i+')">Цена</button><button onclick="removeListing('+i+')" style="background:#555d69">Снять</button></span></div>').join('')||'<div class="empty">Пока нет объявлений. Выставь предмет со склада!</div>';
+}
+function saleDelay(price,value){
+ const ratio=price/Math.max(1,value);
+ if(ratio<=0.8)return 20000+Math.random()*15000;
+ if(ratio<=1)return 35000+Math.random()*25000;
+ if(ratio<=1.15)return 70000+Math.random()*50000;
+ return 120000+Math.random()*90000;
+}
+function sellItem(i){
+ const g=owned[i];if(!g)return;
+ const answer=prompt('За сколько выставить '+g.n+'?\\nРыночная цена: около '+moneyFmt(g.valuePrice||g.paid)+'. Покупатели быстрее берут дешевле рынка.');
+ if(answer===null)return;
+ const price=Number(String(answer).replace(/\\s/g,'').replace(',','.'));
+ if(!Number.isFinite(price)||price<=0){showNotice('Введи корректную цену больше нуля.');return}
+ g.listingPrice=Math.round(price);g.saleAt=Date.now()+saleDelay(g.listingPrice,g.valuePrice||g.paid);
+ ownListings.push(g);owned.splice(i,1);renderInventory();showNotice('Объявление опубликовано! Покупатели начали смотреть товар.');
+}
+function changeListingPrice(i){
+ const g=ownListings[i];if(!g)return;
+ const answer=prompt('Новая цена для '+g.n+'?\\nРыночная цена: около '+moneyFmt(g.valuePrice||g.paid),String(g.listingPrice));
+ if(answer===null)return;
+ const price=Number(String(answer).replace(/\\s/g,'').replace(',','.'));
+ if(!Number.isFinite(price)||price<=0){showNotice('Введи корректную цену больше нуля.');return}
+ g.listingPrice=Math.round(price);g.saleAt=Date.now()+saleDelay(g.listingPrice,g.valuePrice||g.paid);renderInventory();showNotice('Цена изменена. Покупатели снова оценивают объявление.');
+}
+function removeListing(i){
+ const g=ownListings.splice(i,1)[0];if(!g)return;
+ delete g.listingPrice;delete g.saleAt;owned.push(g);renderInventory();showNotice('Объявление снято. Товар вернулся на склад.');
+}
+function processBuyers(){
+ const now=Date.now(),sold=[];
+ ownListings=ownListings.filter(g=>{if(g.saleAt<=now){sold.push(g);return false}return true});
+ if(sold.length){sold.forEach(g=>money+=g.listingPrice);showNotice(sold.length===1?'🎉 '+sold[0].n+' купили за '+moneyFmt(sold[0].listingPrice)+'!':'🎉 Покупатели купили товаров: '+sold.length+'. Деньги зачислены!');}
+ if(document.getElementById('inventory').style.display==='block')renderInventory();
+}
 renderFilters();renderItems();document.getElementById('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),30000);
+setInterval(processBuyers,5000);
 </script></body></html>
