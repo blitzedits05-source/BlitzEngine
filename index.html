@@ -1,40 +1,33 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Blitz Engine 0.1</title><style>
-*{box-sizing:border-box}body{margin:0;background:#10151b;color:#e8eef5;font:14px system-ui;overflow:hidden}
-header{height:48px;background:#1a222b;border-bottom:1px solid #34404d;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
-h1{font-size:16px;margin:0}button{background:#283542;color:white;border:1px solid #455563;border-radius:8px;padding:8px 10px;font-weight:600}
-#viewport{position:absolute;top:48px;bottom:0;width:100%;overflow:hidden}canvas{display:block}
-#toolbar{position:absolute;left:8px;top:58px;display:flex;gap:6px;flex-direction:column}
-#panel{position:absolute;right:8px;top:58px;background:#18222cdd;border:1px solid #43515f;border-radius:10px;padding:10px;width:150px}
-#panel small{color:#9eafbf}#panel button{width:100%;margin-top:7px}
-#hint{position:absolute;bottom:12px;left:10px;background:#18222cdd;padding:8px 10px;border-radius:9px;color:#cbd5df}
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Blitz Engine 0.2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:#eef3fb;font-family:system-ui,-apple-system,Arial}
+#scene{position:absolute;inset:0;touch-action:none}canvas{display:block;touch-action:none}
+#ui{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+button{pointer-events:auto;border:1px solid #536173;background:#202b39;color:white;border-radius:12px;padding:12px 14px;font-size:15px;min-height:44px}
+#hint{position:absolute;bottom:12px;left:10px;right:10px;text-align:center;background:#111b26dd;padding:10px;border-radius:12px;color:#c5d3e2;font-size:13px;pointer-events:none}
 </style></head><body>
-<header><h1>⚡ Blitz Engine <small style="color:#94a6b6">0.1</small></h1><div><button id="reset">Сброс сцены</button></div></header>
-<div id="viewport"></div><div id="toolbar"><button id="addbox">＋ Куб</button><button id="addball">＋ Шар</button><button id="wire">Сетка: выкл</button></div>
-<div id="panel"><b>Сцена</b><br><small>Мини-ядро · тестовый режим</small><hr style="border-color:#34404d"><div id="objects">Объекты: 1</div><button id="light">Свет: дневной</button><button id="spin">Вращение: выкл</button></div>
-<div id="hint">Перетаскивай экран — вращение камеры · pinch — масштаб</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
-const host=document.querySelector('#viewport');const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb7c9);
-const camera=new THREE.PerspectiveCamera(60,host.clientWidth/host.clientHeight,.1,500);camera.position.set(7,7,10);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x59636b,2));
-const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(8,12,6);sun.castShadow=true;scene.add(sun);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x536a46,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-let grid=new THREE.GridHelper(80,80,0x273b28,0x70805e);grid.position.y=.015;scene.add(grid);
-const objects=[];function addObj(mesh){mesh.position.y=mesh.geometry?.parameters?.height/2||1;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);objects.push(mesh);updateCount();}
-function box(){let m=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshStandardMaterial({color:0xc58b49,roughness:.7}));m.position.set((Math.random()-.5)*8,1,(Math.random()-.5)*8);scene.add(m);m.castShadow=true;objects.push(m);updateCount();}
-function ball(){let m=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshStandardMaterial({color:0x5ca7d1,roughness:.4}));m.position.set((Math.random()-.5)*8,1,(Math.random()-.5)*8);scene.add(m);m.castShadow=true;objects.push(m);updateCount();}
-function updateCount(){document.querySelector('#objects').textContent='Объекты: '+objects.length;}
-let target=new THREE.Vector3(0,0,0),radius=14,az=.7,el=.65;function cam(){camera.position.set(target.x+radius*Math.cos(el)*Math.sin(az),target.y+radius*Math.sin(el),target.z+radius*Math.cos(el)*Math.cos(az));camera.lookAt(target)}cam();
-let down=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointermove',e=>{if(!down)return;az-=(e.clientX-lastX)*.006;el=Math.max(.15,Math.min(1.45,el+(e.clientY-lastY)*.005));lastX=e.clientX;lastY=e.clientY;cam()});renderer.domElement.addEventListener('pointerup',()=>down=false);renderer.domElement.addEventListener('pointercancel',()=>down=false);
-renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(4,Math.min(45,radius+e.deltaY*.02));cam()},{passive:true});
-let spinning=false;document.querySelector('#spin').onclick=()=>{spinning=!spinning;document.querySelector('#spin').textContent='Вращение: '+(spinning?'вкл':'выкл')};
-document.querySelector('#addbox').onclick=box;document.querySelector('#addball').onclick=ball;document.querySelector('#wire').onclick=()=>{grid.visible=!grid.visible;document.querySelector('#wire').textContent='Сетка: '+(grid.visible?'вкл':'выкл')};
-document.querySelector('#light').onclick=()=>{let bright=scene.background.getHex()===0x9eb7c9;scene.background.setHex(bright?0x18202b:0x9eb7c9);sun.intensity=bright?1:3;document.querySelector('#light').textContent='Свет: '+(bright?'ночной':'дневной')};
-document.querySelector('#reset').onclick=()=>{objects.forEach(o=>scene.remove(o));objects.length=0;updateCount();target.set(0,0,0);radius=14;az=.7;el=.65;cam()};
-window.addEventListener('resize',()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});
-function animate(){requestAnimationFrame(animate);if(spinning)objects.forEach(o=>o.rotation.y+=.01);renderer.render(scene,camera)}animate();
+<div id="scene"></div><div id="ui"><button id="cube">＋ Куб</button><button id="sphere">＋ Сфера</button><button id="grid">Сетка</button><button id="light">Свет</button><button id="reset">Сброс</button></div>
+<div id="hint">1 палец — вращать · 2 пальца — масштаб и перемещение</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+(()=>{const host=document.getElementById('scene');const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x10151d);host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x10151d);const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);let target=new THREE.Vector3(0,0,0),radius=9,theta=Math.PI/4,phi=1;
+function updateCamera(){phi=Math.max(.12,Math.min(Math.PI-.12,phi));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}updateCamera();
+scene.add(new THREE.HemisphereLight(0xbfdcff,0x29313b,2));const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(5,9,5);scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x253342,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+let grid=new THREE.GridHelper(40,40,0x7d99b4,0x405367);scene.add(grid);const objects=[];
+function addObj(type){let mesh;if(type==='cube')mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x38a5ff,roughness:.5}));else mesh=new THREE.Mesh(new THREE.SphereGeometry(.65,32,20),new THREE.MeshStandardMaterial({color:0xffae45,roughness:.5}));mesh.position.set((Math.random()-.5)*3,.5,(Math.random()-.5)*3);scene.add(mesh);objects.push(mesh)}
+document.getElementById('cube').onclick=()=>addObj('cube');document.getElementById('sphere').onclick=()=>addObj('sphere');document.getElementById('grid').onclick=()=>grid.visible=!grid.visible;document.getElementById('light').onclick=()=>sun.intensity=sun.intensity===3?.5:3;
+document.getElementById('reset').onclick=()=>{objects.forEach(o=>scene.remove(o));objects.length=0;target.set(0,0,0);radius=9;theta=Math.PI/4;phi=1;updateCamera()};
+let pts=new Map(),lastMid=null,lastDist=0,lastSingle=null;
+renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});lastSingle={x:e.clientX,y:e.clientY};lastMid=null;lastDist=0});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;e.preventDefault();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const arr=[...pts.values()];
+if(arr.length===1){const p=arr[0];if(lastSingle){theta-=(p.x-lastSingle.x)*.008;phi-=(p.y-lastSingle.y)*.008;updateCamera()}lastSingle={x:p.x,y:p.y};}
+else if(arr.length>=2){let mid={x:(arr[0].x+arr[1].x)/2,y:(arr[0].y+arr[1].y)/2},d=Math.hypot(arr[0].x-arr[1].x,arr[0].y-arr[1].y);if(lastMid){target.x-=(mid.x-lastMid.x)*.006;target.z+=(mid.y-lastMid.y)*.006}if(lastDist>0){radius*=lastDist/d;radius=Math.max(2,Math.min(50,radius))}lastMid=mid;lastDist=d;updateCamera()}});
+function up(e){pts.delete(e.pointerId);lastSingle=null;lastMid=null;lastDist=0}renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',up);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate()})();
 </script></body></html>
