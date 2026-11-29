@@ -5,6 +5,16 @@
 @media(max-width:650px){.window{top:7px;transform:translateX(-50%);height:calc(100dvh - 62px);width:calc(100vw - 12px)}.content{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.photo{height:100px;font-size:48px}.topline h2{font-size:19px}.balance{font-size:13px}.detail{padding:14px}.winname{display:none}}
 
 /* Dark Avito theme: high contrast white text on charcoal */
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}
+.window button{color:#fff;background:#168b50;border:0;border-radius:8px;font-weight:bold;position:relative;z-index:2}
+.winbuttons button{background:#303640;color:#fff}
+.filters button{background:#292e37;color:#f4f6f8}
+.filters button.active{background:#168b50;color:#fff}
+.search button,.item button,.detail button,.owned button,.taskapp{background:#168b50;color:#fff}
+.refresh{background:#168b50;color:#fff}
+.detail .secondary{background:#343b46;color:#fff}
+button:active{filter:brightness(1.18);transform:scale(.98)}
+
 .window{background:#111318;color:#f4f6f8}
 .titlebar{background:#191c22;border-bottom:1px solid #343943;color:#fff}
 .winname{color:#c3cad4}.winbuttons button{background:#303640;color:#fff}
@@ -58,7 +68,7 @@ const goods=[
 {id:15,n:'Самокат',c:'Транспорт',p:1900,emoji:'🛴',desc:'Немного потёртый, едет отлично.',seller:'Миша',loc:'Курск'}
 ];
 let money=50000,owned=[],activeCat='Все',selected=null,nextId=16,refreshCount=0;
-goods.forEach(g=>{g.basePrice=g.p;g.bargained=false});
+goods.forEach(g=>{g.basePrice=g.p;g.valuePrice=Math.round(g.p*.96/100)*100;g.bargained=false});
 const extraGoods=[
 {n:'Samsung Galaxy S22',c:'Телефоны',p:18500,emoji:'📱',desc:'Смартфон в хорошем состоянии, комплект.',seller:'Игорь',loc:'Москва'},
 {n:'Xbox Series S',c:'Игры',p:19500,emoji:'🎮',desc:'Приставка, проверена, работает отлично.',seller:'Никита',loc:'Калуга'},
@@ -78,7 +88,7 @@ function refreshListings(){
  for(let i=0;i<4;i++){
   const t=extraGoods[(refreshCount*4+i)%extraGoods.length];
   const price=Math.round(t.p*(.88+Math.random()*.24)/100)*100;
-  batch.push({id:nextId++,n:t.n,c:t.c,p:price,basePrice:price,emoji:t.emoji,desc:t.desc,seller:t.seller,loc:t.loc,bargained:false});
+  batch.push({id:nextId++,n:t.n,c:t.c,p:price,basePrice:price,valuePrice:Math.round(price*.96/100)*100,emoji:t.emoji,desc:t.desc,seller:t.seller,loc:t.loc,bargained:false});
  }
  goods.push(...batch);refreshCount++;activeCat='Все';document.getElementById('search').value='';renderItems();showNotice('Появилось 4 новых объявления!');
 }
@@ -90,12 +100,12 @@ function minimize(){document.getElementById('window').style.display='none'}
 function showNotice(t){const n=document.getElementById('notice');n.textContent=t;n.style.display='block';clearTimeout(window.nt);window.nt=setTimeout(()=>n.style.display='none',2300)}
 function renderFilters(){document.getElementById('filters').innerHTML=categories.map(c=>'<button class="'+(c===activeCat?'active':'')+'" onclick="setCat(\''+c+'\')">'+c+'</button>').join('')}
 function setCat(c){activeCat=c;renderItems()}
-function renderItems(){renderFilters();document.getElementById('balance').textContent='Баланс: '+moneyFmt(money);const q=document.getElementById('search').value.toLowerCase();const list=goods.filter(g=>(activeCat==='Все'||g.c===activeCat)&&(!q||(g.n+' '+g.c+' '+g.desc).toLowerCase().includes(q)));document.getElementById('items').innerHTML=list.map(g=>'<div class="item"><div class="photo">'+g.emoji+'</div><div class="info"><div class="name">'+g.n+'</div><div class="price">'+moneyFmt(g.p)+'</div><div class="meta">'+g.loc+' · '+g.c+'</div></div><button onclick="showDetail('+g.id+')">Открыть</button></div>').join('')||'<div class="empty">Ничего не найдено. Попробуй другой запрос.</div>'}
-function showDetail(id){selected=goods.find(g=>g.id===id);const d=document.getElementById('detail');d.innerHTML='<div style="display:flex;justify-content:space-between"><b style="color:#168b50">авито</b><button class="secondary" onclick="hideDetail()">← Назад</button></div><div class="big">'+selected.emoji+'</div><h2>'+selected.n+'</h2><div class="price">'+moneyFmt(selected.p)+'</div><p>'+selected.desc+'</p><p class="meta">Продавец: '+selected.seller+' · '+selected.loc+'</p><div class="actions"><button onclick="buyItem()">Купить</button><button class="secondary" onclick="bargain()">Предложить торг</button></div>';d.style.display='block'}
+function renderItems(){renderFilters();document.getElementById('balance').textContent='Баланс: '+moneyFmt(money);const q=document.getElementById('search').value.toLowerCase();const list=goods.filter(g=>(activeCat==='Все'||g.c===activeCat)&&(!q||(g.n+' '+g.c+' '+g.desc).toLowerCase().includes(q)));document.getElementById('items').innerHTML=list.map(g=>'<div class="item"><div class="photo">'+g.emoji+'</div><div class="info"><div class="name">'+g.n+'</div><div class="price">'+moneyFmt(g.p)+'</div><div class="meta">Рыночная цена: около '+moneyFmt(g.valuePrice||Math.round(g.p*.96/100)*100)+'</div><div class="meta">'+g.loc+' · '+g.c+'</div></div><button onclick="showDetail('+g.id+')">Открыть</button></div>').join('')||'<div class="empty">Ничего не найдено. Попробуй другой запрос.</div>'}
+function showDetail(id){selected=goods.find(g=>g.id===id);const d=document.getElementById('detail');d.innerHTML='<div style="display:flex;justify-content:space-between"><b style="color:#168b50">авито</b><button class="secondary" onclick="hideDetail()">← Назад</button></div><div class="big">'+selected.emoji+'</div><h2>'+selected.n+'</h2><div class="price">Цена продавца: '+moneyFmt(selected.p)+'</div><p style="color:#53d18a;font-weight:bold">Рыночная цена: около '+moneyFmt(selected.valuePrice||Math.round(selected.p*.96/100)*100)+'</p><p>'+selected.desc+'</p><p class="meta">Продавец: '+selected.seller+' · '+selected.loc+'</p><div class="actions"><button onclick="buyItem()">Купить</button><button class="secondary" onclick="bargain()">Предложить торг</button></div>';d.style.display='block'}
 function hideDetail(){document.getElementById('detail').style.display='none'}
 function buyItem(){if(!selected)return;if(money<selected.p){showNotice('Не хватает денег!');return}money-=selected.p;owned.push({...selected,paid:selected.p});goods.splice(goods.findIndex(g=>g.id===selected.id),1);hideDetail();renderItems();showNotice('Покупка успешна! Товар отправлен на склад 📦')}
 function bargain(){if(!selected)return;const item=goods.find(g=>g.id===selected.id);if(!item)return;if(item.bargained){showNotice('Торг по этому объявлению уже использован. Цена больше не снизится.');return}const base=Number(item.basePrice)||Number(item.p);const discount=Math.max(1,Math.round(base*0.05));item.p=Math.max(1,base-discount);item.bargained=true;selected=item;showNotice('Продавец согласился на скидку 5%: −'+moneyFmt(discount)+'. Повторный торг невозможен.');showDetail(item.id);renderItems()}
-function renderInventory(){document.getElementById('inventoryText').textContent='Куплено предметов: '+owned.length+' · Баланс: '+moneyFmt(money);document.getElementById('ownedItems').innerHTML=owned.map((g,i)=>'<div class="owned"><span>'+g.emoji+' '+g.n+'<br><small>Куплено за '+moneyFmt(g.paid)+'</small></span><button onclick="sellItem('+i+')">Продать</button></div>').join('')||'<div class="empty">Склад пуст. Купи что-нибудь на Авито!</div>'}
+function renderInventory(){document.getElementById('inventoryText').textContent='Куплено предметов: '+owned.length+' · Баланс: '+moneyFmt(money);document.getElementById('ownedItems').innerHTML=owned.map((g,i)=>'<div class="owned"><span>'+g.emoji+' '+g.n+'<br><small>Куплено за '+moneyFmt(g.paid)+' · оценка '+moneyFmt(g.valuePrice||g.paid)+'</small></span><button onclick="sellItem('+i+')">Продать</button></div>').join('')||'<div class="empty">Склад пуст. Купи что-нибудь на Авито!</div>'}
 function sellItem(i){const g=owned[i];const answer=prompt('За сколько выставить '+g.n+'?\\nКуплено за '+moneyFmt(g.paid)+'. Введи свою цену в рублях:');if(answer===null)return;const price=Number(String(answer).replace(/\\s/g,'').replace(',','.'));if(!Number.isFinite(price)||price<=0){showNotice('Введи корректную цену больше нуля.');return}money+=Math.round(price);owned.splice(i,1);renderInventory();showNotice('Товар продан за '+moneyFmt(price)+'!')}
 renderFilters();renderItems();document.getElementById('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),30000);
 </script></body></html>
